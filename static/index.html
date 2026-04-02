@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TTS Pipeline Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.875rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Upload section */
+    .upload-box {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      max-width: 500px;
+    }
+
+    .upload-box label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .upload-box input[type="file"] {
+      flex: 1;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      padding: 0.5rem;
+      color: #e2e8f0;
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #6366f1; color: white; }
+    .btn-sm { padding: 0.35rem 0.85rem; font-size: 0.8rem; }
+
+    .upload-status {
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      min-height: 1.2em;
+    }
+
+    /* Table */
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .table-header h2 { font-size: 1rem; font-weight: 600; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: #1e2130;
+      color: #94a3b8;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 500;
+      border-bottom: 1px solid #2d3148;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #1e2130;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: #1e2130; }
+
+    td {
+      padding: 0.7rem 1rem;
+      vertical-align: middle;
+    }
+
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-done       { background: #14532d; color: #4ade80; }
+    .badge-pending    { background: #1e3a5f; color: #60a5fa; }
+    .badge-processing { background: #3b2a00; color: #fbbf24; }
+    .badge-failed     { background: #450a0a; color: #f87171; }
+
+    /* Play button */
+    .play-btn {
+      background: none;
+      border: 1px solid #4b5563;
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .play-btn:hover {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: white;
+    }
+
+    .play-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .play-btn.playing {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: white;
+    }
+
+    /* Text column truncation */
+    .text-cell {
+      max-width: 340px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cbd5e1;
+    }
+
+    .file-name-cell { color: #a5b4fc; font-family: monospace; }
+
+    .empty-state {
+      text-align: center;
+      color: #475569;
+      padding: 3rem 0;
+    }
+
+    .refresh-note {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎙 TTS Pipeline Dashboard</h1>
+  <p class="subtitle">Upload an Excel file to queue audio generation. Hover over a row to preview.</p>
+
+  <!-- Upload Section -->
+  <div class="upload-box">
+    <label>Upload Excel File (.xlsx)</label>
+    <div class="upload-row">
+      <input type="file" id="excelFile" accept=".xlsx,.xls" />
+      <button class="btn btn-primary" onclick="uploadFile()">Upload</button>
+    </div>
+    <div class="upload-status" id="uploadStatus"></div>
+  </div>
+
+  <!-- Jobs Table -->
+  <div class="table-header">
+    <h2>Audio Jobs</h2>
+    <button class="btn btn-sm" style="background:#1e2130;border:1px solid #2d3148;color:#94a3b8;" onclick="loadJobs()">↻ Refresh</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Text</th>
+        <th>File Name</th>
+        <th>Status</th>
+        <th>Play</th>
+      </tr>
+    </thead>
+    <tbody id="jobsBody">
+      <tr>
+        <td colspan="5" class="empty-state">No jobs yet. Upload an Excel file to get started.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="refresh-note">* Jobs are processed in the background. Refresh to see updates.</p>
+
+  <!-- Hidden audio element for playback -->
+  <audio id="audioPlayer" preload="none"></audio>
+
+<script>
+  const API = "";  // Same origin — FastAPI serves this page
+  let currentPlayBtn = null;
+  const player = document.getElementById("audioPlayer");
+
+  // ── Upload Excel ───────────────────────────────────────────────────────────
+  async function uploadFile() {
+    const input = document.getElementById("excelFile");
+    const statusEl = document.getElementById("uploadStatus");
+
+    if (!input.files.length) {
+      statusEl.textContent = "Please select a file first.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", input.files[0]);
+    statusEl.textContent = "Uploading...";
+
+    try {
+      const res = await fetch(`${API}/api/upload`, { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (!res.ok) {
+        statusEl.textContent = `Error: ${data.detail}`;
+        return;
+      }
+
+      statusEl.textContent =
+        `✓ Queued ${data.queued} jobs (${data.skipped} skipped as duplicates).`;
+      loadJobs();
+    } catch (err) {
+      statusEl.textContent = `Network error: ${err.message}`;
+    }
+  }
+
+  // ── Load jobs table ────────────────────────────────────────────────────────
+  async function loadJobs() {
+    const tbody = document.getElementById("jobsBody");
+    try {
+      const res = await fetch(`${API}/api/jobs`);
+      const jobs = await res.json();
+
+      if (!jobs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No jobs yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = jobs.map(job => `
+        <tr>
+          <td>${job.id}</td>
+          <td class="text-cell" title="${escHtml(job.text)}">${escHtml(job.text)}</td>
+          <td class="file-name-cell">${escHtml(job.file_name)}</td>
+          <td>${statusBadge(job.status)}</td>
+          <td>
+            <button
+              class="play-btn"
+              id="play-${job.id}"
+              ${job.status !== "done" ? "disabled title='Audio not ready yet'" : ""}
+              onmouseenter="previewAudio('${escHtml(job.file_name)}', this)"
+              onclick="togglePlay('${escHtml(job.file_name)}', this)"
+            >
+              ▶ Play
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Failed to load jobs.</td></tr>`;
+    }
+  }
+
+  // ── Hover-to-preview (preloads audio src without playing) ─────────────────
+  function previewAudio(fileName, btn) {
+    if (btn.disabled) return;
+    const src = `${API}/api/audio/${encodeURIComponent(fileName)}`;
+    if (player.src !== src) {
+      player.src = src;
+      player.load();
+    }
+  }
+
+  // ── Click-to-play / pause toggle ──────────────────────────────────────────
+  function togglePlay(fileName, btn) {
+    if (btn.disabled) return;
+    const src = `${API}/api/audio/${encodeURIComponent(fileName)}`;
+
+    // If this button is already playing → pause
+    if (currentPlayBtn === btn && !player.paused) {
+      player.pause();
+      btn.textContent = "▶ Play";
+      btn.classList.remove("playing");
+      currentPlayBtn = null;
+      return;
+    }
+
+    // Stop whatever was playing before
+    if (currentPlayBtn && currentPlayBtn !== btn) {
+      player.pause();
+      currentPlayBtn.textContent = "▶ Play";
+      currentPlayBtn.classList.remove("playing");
+    }
+
+    player.src = src;
+    player.play().then(() => {
+      btn.textContent = "⏸ Pause";
+      btn.classList.add("playing");
+      currentPlayBtn = btn;
+    }).catch(err => {
+      btn.textContent = "✕ Error";
+      console.error("Playback error:", err);
+    });
+  }
+
+  // Reset button state when audio ends naturally
+  player.addEventListener("ended", () => {
+    if (currentPlayBtn) {
+      currentPlayBtn.textContent = "▶ Play";
+      currentPlayBtn.classList.remove("playing");
+      currentPlayBtn = null;
+    }
+  });
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function statusBadge(status) {
+    const map = {
+      done:       "badge-done",
+      pending:    "badge-pending",
+      processing: "badge-processing",
+      failed:     "badge-failed",
+    };
+    return `<span class="badge ${map[status] || ''}">${status}</span>`;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Load jobs on page open
+  loadJobs();
+
+  // Auto-refresh every 5 seconds until all jobs are done
+  const autoRefresh = setInterval(async () => {
+      const res = await fetch(`${API}/api/jobs`);
+      const jobs = await res.json();
+      renderJobs(jobs);
+      const allDone = jobs.length >= 0 && jobs.every(j => j.status === "done" || j.status === "failed");
+      loadJobs();
+      if (allDone) clearInterval(autoRefresh);
+  }, 5000);
+</script>
+</body>
+</html>

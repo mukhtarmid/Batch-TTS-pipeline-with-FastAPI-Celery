@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# uv
+.uv/
+uv.lock
+
+# Database
+*.db
+*.sqlite3
+
+# Generated audio files
+static/audio/*.mp3
+static/audio/*.wav
+
+# Uploaded Excel files
+app/uploads/*.xlsx
+app/uploads/*.xls
+
+# Environment variables
+.env
+.env.*
+
+# Soprano model weights (large files — store separately)
+soprano_model_weights/
+
+# Logs
+*.log
+celerybeat-schedule
+celerybeat.pid
+
+# OS
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
